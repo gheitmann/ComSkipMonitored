@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""ComSkip Monitored 1.0.0.999: MpeIndex-Template (TV-Server-Plugin)."""
+"""ComSkip Monitored 1.0.2.999: MpeIndex-Template (TV-Server-Plugin)."""
 from __future__ import annotations
 
 import copy
@@ -33,7 +33,7 @@ ET.SubElement(dep, "Id")
 version(ET.SubElement(dep, "MinVersion"), 1, 4, 0, 0)
 version(ET.SubElement(dep, "MaxVersion"), 1, 999, 999, 999)
 ET.SubElement(dep, "WarnOnly").text = "true"
-ET.SubElement(dep, "Message").text = "ComSkip Monitored 1.0.0.999 targets MediaPortal 1.39 TV Server. Other releases are unverified."
+ET.SubElement(dep, "Message").text = "ComSkip Monitored 1.0.2.999 targets MediaPortal 1.39 TV Server. Other releases are unverified."
 ET.SubElement(dep, "Name").text = "MediaPortal"
 ET.SubElement(dep, "Condition").text = "None"
 
@@ -59,7 +59,7 @@ ET.SubElement(general, "ExtensionDescription").text = (
     "edited in the plugin's section in TV Server Configuration. Clean-room rebuild for MediaPortal 1.39 of "
     "ComSkip Monitored (johns11).")
 ET.SubElement(general, "VersionDescription").text = (
-    "1.0.0.999: clean-room rebuild for MediaPortal 1.39 TV Server (the original has no public source, no "
+    "1.0.2.999: clean-room rebuild for MediaPortal 1.39 TV Server (the original has no public source, no "
     "version number in the repository). ITvServerPlugin (MasterOnly), SetupTv.SectionSettings section, "
     "AnyCPU, .NET 4.7.2. Verified in TvServerHost against the 1.39 TV Server libraries and a cloned TV "
     "Server database: RecordingEnded event queued a synthetic finished recording, the timer started a "

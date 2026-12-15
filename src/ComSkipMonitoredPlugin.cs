@@ -30,6 +30,9 @@ namespace ComSkipMonitored
     private DateTime _lastScan = DateTime.MinValue;
     private bool _exeMissingLogged;
     private static int _busy;
+    private static int _baselineDone;
+    private static DateTime _lastMissingLog = DateTime.MinValue;
+    private static readonly HashSet<string> _known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     private static readonly string ServerDir = Path.Combine(
       Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Team MediaPortal", "MediaPortal TV Server");
@@ -111,7 +114,7 @@ namespace ComSkipMonitored
     #region ITvServerPlugin
 
     public string Name { get { return "ComSkip Monitored"; } }
-    public string Version { get { return "1.0.0.999"; } }
+    public string Version { get { return "1.0.2.999"; } }
     public string Author { get { return "johns11; MediaPortal 1.39 rebuild by gheitmann"; } }
     public bool MasterOnly { get { return true; } }
     public SetupTv.SectionSettings Setup { get { return new ComSkipMonitoredSetup(); } }
@@ -122,6 +125,7 @@ namespace ComSkipMonitored
       {
         _events = GlobalServiceProvider.Instance.Get<ITvServerEvent>();
         if (_events != null) _events.OnTvServerEvent += OnTvServerEvent;
+        InitBaseline();
         _timer = new Timer(Tick, null, 1000, 1000);
         WriteLog("ComSkipMonitored {0} started", Version);
       }
@@ -136,6 +140,34 @@ namespace ComSkipMonitored
       if (_timer != null) { try { _timer.Dispose(); } catch (Exception) { } _timer = null; }
       if (_events != null) { try { _events.OnTvServerEvent -= OnTvServerEvent; } catch (Exception) { } _events = null; }
       WriteLog("ComSkipMonitored stopped");
+    }
+
+    /// <summary>Beim Start vorhandene Aufnahmen merken, damit sie nicht nachtraeglich alle gequeued werden.</summary>
+    private static void InitBaseline()
+    {
+      if (Interlocked.Exchange(ref _baselineDone, 1) != 0) return;
+      try
+      {
+        var layer = new TvBusinessLayer();
+        if (!GetBoolSetting(layer, "ComSkipMonitored_SkipExisting", true))
+        {
+          WriteLog("baseline disabled (ComSkipMonitored_SkipExisting=false)");
+          return;
+        }
+        int n = 0;
+        foreach (Recording r in Recording.ListAll())
+        {
+          try
+          {
+            if (r.IsRecording) continue;
+            string f = r.FileName;
+            if (!string.IsNullOrEmpty(f)) { lock (_known) _known.Add(f); n++; }
+          }
+          catch (Exception) { }
+        }
+        WriteLog("baseline: {0} existing recording(s) remembered (not queued)", n);
+      }
+      catch (Exception ex) { WriteLog("baseline error: {0}", ex.Message); }
     }
 
     private void OnTvServerEvent(object sender, EventArgs eventArgs)
@@ -201,8 +233,10 @@ namespace ComSkipMonitored
             if (!File.Exists(file)) continue;
             string txt = Path.ChangeExtension(file, ".txt");
             if (File.Exists(txt)) continue; // already processed by comskip
+            lock (_known) { if (_known.Contains(file)) continue; }
             if (IsQueued(queue, file)) continue;
             AppendQueue(queue, file);
+            lock (_known) { _known.Add(file); }
             queued++;
             WriteLog("queued for comskip: {0}", file);
           }
@@ -253,7 +287,11 @@ namespace ComSkipMonitored
       if (entries.Length == 0) return 0;
       if (!File.Exists(exe))
       {
-        WriteLog("comskip executable not found: {0} (queue has {1} entry/entries)", exe, entries.Length);
+        if ((DateTime.Now - _lastMissingLog).TotalSeconds >= 600)
+        {
+          _lastMissingLog = DateTime.Now;
+          WriteLog("comskip executable not found: {0} (queue has {1} entry/entries; next check in 10 min)", exe, entries.Length);
+        }
         return 0;
       }
       var remaining = new List<string>();

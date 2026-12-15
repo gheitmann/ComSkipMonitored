@@ -11,8 +11,8 @@ johns11 (2013; no public source, no version number) for MediaPortal 1.39.
 
 | Item | Value |
 |---|---|
-| Version | **1.0.0.999** |
-| Package | `dist/ComSkipMonitored-1.0.0.999-MP139.mpe1` - 1 payload file, 9.736 B, SHA-256 `9df184a0aad34ec12a664148351f9679aa88c0dc2be86ca83492d03a4a605b96` |
+| Version | **1.0.2.999** |
+| Package | `dist/ComSkipMonitored-1.0.2.999-MP139.mpe1` - 1 payload file, 10.310 B, SHA-256 `7e3018a166e57b8174d724b2876b2e84aaf3d346cbee224818255420761f02ba` |
 | Plugin | `%TvServerPlugins%\ComSkipMonitored.dll` - AnyCPU, 15.872 B, .NET Framework 4.7.2 (plugin + SetupTV section) |
 
 Comskip is **not** included; put `comskip.exe` (and `comskip.ini`) into
@@ -67,3 +67,21 @@ Not verified: a real `comskip.exe` run on a real recording and the SetupTV
 dialog UI; the plugin was not loaded into the production TV Server service.
 
 Origin: see `NOTICE.md`.
+
+## Real TV Server verification (1.39 x64, 1.0.1/1.0.2.999)
+
+Two issues found in the real service and fixed:
+
+* 1.0.1.999: `[assembly: CompatibleVersion("1.39.0.0", "1.1.8.0")]` added (the TV Server PluginLoader
+  rejects plugins without the attribute: `is incompatible with the current tvserver version`).
+* 1.0.2.999: the first scan queued every existing recording (72 in the production DB) and the missing
+  comskip.exe was logged every second. Now a baseline of existing recordings is remembered on start
+  (`ComSkipMonitored_SkipExisting`, default true) and the missing-exe message is throttled to 10 minutes.
+
+| Check | Result |
+|---|---|
+| TVService x64 v1.39.0.0 | `Loaded ComSkip Monitored version:1.0.2.999`; `Plugin: ComSkip Monitored started` |
+| Plugin log | `baseline: 72 existing recording(s) remembered (not queued)`; `ComSkipMonitored 1.0.2.999 started`; no repeated log lines; queue stays empty |
+| Stop | `ComSkipMonitored stopped`; service stops cleanly |
+| 1.0.0.999/1.0.1.999 | already started in the real service (once the attribute was present) |
+| Restore | production Plugins folder, MpTvDb dump and comskip queue restored/removed after the test |
