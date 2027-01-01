@@ -1,5 +1,13 @@
 # ComSkip Monitored for MediaPortal 1.39 TV Server
 
+## Original project
+
+- Original repository: https://forum.team-mediaportal.com/threads/comskipmonitored-tvserver-plugin.107127
+- Original author(s): johns11
+- Licence: No licence restrictions apply to this clean-room rebuild; the original source is not public and all rights remain with the original author.
+- This repository is an unofficial MediaPortal 1.39 port maintained by the
+  Mediaportal-Plugin-Team. All credit for the original work remains with its authors.
+
 A MediaPortal **TV Server plugin** that watches the TV Server recording list,
 queues finished recordings and runs **Comskip** (`comskip.exe`) on them to mark
 commercials (Comskip writes the `.txt` control file next to the recording).
